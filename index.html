@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Chatbot</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    /* Floating button */
+    #chat-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #6a5acd, #836fff);
+      color: white;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 26px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+      transition: transform 0.2s;
+      z-index: 9999;
+    }
+
+    #chat-btn:hover {
+      transform: scale(1.1);
+    }
+
+    /* Chat container */
+    #chat-container {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      width: 340px;
+      height: 480px;
+      background: white;
+      border-radius: 15px;
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      overflow: hidden;
+      z-index: 9999;
+    }
+
+    /* Header */
+    #chat-header {
+      background: linear-gradient(135deg, #6a5acd, #836fff);
+      color: white;
+      padding: 14px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #close-btn {
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    /* Messages */
+    #messages {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      background: #f5f6fa;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .msg {
+      padding: 10px 14px;
+      margin: 6px 0;
+      border-radius: 18px;
+      max-width: 75%;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .user {
+      background: #6a5acd;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 5px;
+    }
+
+    .bot {
+      background: #e4e6eb;
+      color: black;
+      align-self: flex-start;
+      border-bottom-left-radius: 5px;
+    }
+
+    /* Typing dots */
+    .typing {
+      display: flex;
+      gap: 4px;
+      margin: 5px 0;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      background: gray;
+      border-radius: 50%;
+      animation: blink 1.4s infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0% { opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { opacity: 0.2; }
+    }
+
+    /* Input area */
+    #input-area {
+      display: flex;
+      border-top: 1px solid #ddd;
+      background: white;
+    }
+
+    #input-area input {
+      flex: 1;
+      border: none;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    #input-area button {
+      border: none;
+      padding: 12px 15px;
+      background: #6a5acd;
+      color: white;
+      cursor: pointer;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<!-- Chat Button -->
+<div id="chat-btn" onclick="toggleChat()">💬</div>
+
+<!-- Chat Box -->
+<div id="chat-container">
+  <div id="chat-header">
+    Reiki Assistant
+    <span id="close-btn" onclick="toggleChat()">✖</span>
+  </div>
+
+  <div id="messages"></div>
+
+  <div id="input-area">
+    <input id="msg" placeholder="Ask about Reiki..." />
+    <button onclick="send()">➤</button>
+  </div>
+</div>
+
+<script>
+
+function toggleChat() {
+  let box = document.getElementById("chat-container");
+  box.style.display = box.style.display === "flex" ? "none" : "flex";
+
+  // Show welcome message only once
+  if (!box.dataset.opened) {
+    addMessage("Hi! Ask me anything about Reiki 😊", "bot");
+    box.dataset.opened = true;
+  }
+}
+
+// Add message
+function addMessage(text, type) {
+  let msgDiv = document.createElement("div");
+  msgDiv.className = "msg " + type;
+  msgDiv.innerText = text;
+  document.getElementById("messages").appendChild(msgDiv);
+
+  let msgBox = document.getElementById("messages");
+  msgBox.scrollTop = msgBox.scrollHeight;
+}
+
+// Typing animation
+function showTyping() {
+  let typing = document.createElement("div");
+  typing.id = "typing";
+  typing.className = "typing";
+  typing.innerHTML = "<div class='dot'></div><div class='dot'></div><div class='dot'></div>";
+  document.getElementById("messages").appendChild(typing);
+}
+
+function removeTyping() {
+  let typing = document.getElementById("typing");
+  if (typing) typing.remove();
+}
+
+// Send message
+async function send() {
+  let input = document.getElementById("msg");
+  let text = input.value.trim();
+
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  showTyping();
+
+  try {
+  //  let res = await fetch("http://127.0.0.1:5000/chat", {
+    let res = await fetch("https://adv-reikibot.onrender.com/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({message: text})
+    });
+
+    let data = await res.json();
+
+    removeTyping();
+    addMessage(data.reply, "bot");
+
+  } catch (error) {
+    removeTyping();
+    addMessage("Error connecting to server", "bot");
+  }
+}
+
+// ENTER key
+document.getElementById("msg").addEventListener("keypress", function(e) {
+  if (e.key === "Enter") {
+    send();
+  }
+});
+
+</script>
+
+</body>
+</html>
